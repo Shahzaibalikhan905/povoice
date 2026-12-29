@@ -1,0 +1,345 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default deny catch-all
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Primitive Helpers ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidCategory(cat) {
+      return cat in ['Funny', 'Pranks', 'Commentary', 'Roast', 'Poetry', 'Challenges'];
+    }
+
+    function isValidHexColor(color) {
+      return color is string && color.size() >= 7 && color.size() <= 9 && color.matches('^#[0-9A-Fa-f]{6,8}$');
+    }
+
+    function isValidTimestamp(ts) {
+      return ts is timestamp && ts <= request.time;
+    }
+
+    function isValidTagList(tags) {
+      return tags is list && tags.size() <= 8 && (tags.size() == 0 || (tags[0] is string && tags[0].size() <= 40));
+    }
+
+    function isValidPeaks(peaks) {
+      return peaks is list && peaks.size() <= 64 && (peaks.size() == 0 || peaks[0] is number);
+    }
+
+    function isDeltaOne(afterVal, beforeVal) {
+      return afterVal is int && beforeVal is int && afterVal >= 0 && (afterVal == beforeVal + 1 || afterVal == beforeVal - 1);
+    }
+
+    // --- Validation Blueprints ---
+    function isValidUserPrivate(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             (!('email' in data) || data.email == null || (data.email is string && data.email.size() <= 254)) &&
+             data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 60 &&
+             data.handle is string && data.handle.size() >= 2 && data.handle.size() <= 32 &&
+             data.bio is string && data.bio.size() <= 200 &&
+             isValidHexColor(data.avatarColorHex) &&
+             data.createdAt is timestamp &&
+             data.updatedAt is timestamp;
+    }
+
+    function isValidPublicProfile(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.visibility == 'public' &&
+             data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 60 &&
+             data.handle is string && data.handle.size() >= 2 && data.handle.size() <= 32 &&
+             data.bio is string && data.bio.size() <= 200 &&
+             isValidHexColor(data.avatarColorHex) &&
+             data.followersCount is int && data.followersCount >= 0 &&
+             data.dubsCount is int && data.dubsCount >= 0 &&
+             data.likesCount is int && data.likesCount >= 0 &&
+             data.createdAt is timestamp &&
+             data.updatedAt is timestamp;
+    }
+
+    function isValidVideoClip(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.visibility == 'public' &&
+             data.creatorHandle is string && data.creatorHandle.size() >= 1 && data.creatorHandle.size() <= 40 &&
+             data.creatorDisplayName is string && data.creatorDisplayName.size() >= 1 && data.creatorDisplayName.size() <= 60 &&
+             isValidHexColor(data.creatorAvatarColorHex) &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 100 &&
+             data.caption is string && data.caption.size() <= 300 &&
+             isValidCategory(data.category) &&
+             isValidTagList(data.hashtags) &&
+             data.mediaSourceType in ['sample', 'local_uri', 'remote_url'] &&
+             data.mediaKey is string && data.mediaKey.size() >= 1 && data.mediaKey.size() <= 500 &&
+             (!('storagePath' in data) || data.storagePath == null || (data.storagePath is string && data.storagePath.size() <= 300)) &&
+             data.durationMs is int && data.durationMs >= 1000 && data.durationMs <= 180000 &&
+             data.hasOriginalAudio is bool &&
+             data.sampleAudioPreset is string && data.sampleAudioPreset.size() <= 40 &&
+             (!('characterCount' in data) || (data.characterCount is int && data.characterCount in [1, 2])) &&
+             (!('characterLabels' in data) || (data.characterLabels is list && data.characterLabels.size() <= 2 && (data.characterLabels.size() == 0 || (data.characterLabels[0] is string && data.characterLabels[0].size() <= 30)))) &&
+             data.likesCount is int && data.likesCount >= 0 &&
+             data.dubsCount is int && data.dubsCount >= 0 &&
+             data.commentsCount is int && data.commentsCount >= 0 &&
+             data.createdAt is timestamp &&
+             data.updatedAt is timestamp;
+    }
+
+    function isValidDubEntry(data) {
+      return isValidId(data.videoId) &&
+             data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.visibility == 'public' &&
+             data.creatorHandle is string && data.creatorHandle.size() >= 1 && data.creatorHandle.size() <= 40 &&
+             data.creatorDisplayName is string && data.creatorDisplayName.size() >= 1 && data.creatorDisplayName.size() <= 60 &&
+             isValidHexColor(data.creatorAvatarColorHex) &&
+             data.caption is string && data.caption.size() <= 300 &&
+             isValidCategory(data.category) &&
+             isValidTagList(data.hashtags) &&
+             data.audioSourceType in ['local_m4a', 'sample_dub', 'remote_url'] &&
+             data.audioUri is string && data.audioUri.size() >= 1 && data.audioUri.size() <= 500 &&
+             (!('storagePath' in data) || data.storagePath == null || (data.storagePath is string && data.storagePath.size() <= 300)) &&
+             data.audioOffsetMs is int && data.audioOffsetMs >= -5000 && data.audioOffsetMs <= 5000 &&
+             data.trimStartMs is int && data.trimStartMs >= 0 && data.trimStartMs <= 180000 &&
+             data.trimEndMs is int && data.trimEndMs >= 0 && data.trimEndMs <= 180000 &&
+             data.durationMs is int && data.durationMs >= 500 && data.durationMs <= 180000 &&
+             data.originalAudioRemoved is bool &&
+             data.originalMixVolume is number && data.originalMixVolume >= 0 && data.originalMixVolume <= 1 &&
+             isValidPeaks(data.waveformPeaks) &&
+             (!('characterRole' in data) || data.characterRole in ['single', 'boy', 'girl', 'both']) &&
+             data.likesCount is int && data.likesCount >= 0 &&
+             data.commentsCount is int && data.commentsCount >= 0 &&
+             data.createdAt is timestamp &&
+             data.updatedAt is timestamp;
+    }
+
+    function isValidComment(data) {
+      return data.targetType in ['video', 'dub'] &&
+             isValidId(data.targetId) &&
+             isValidId(data.videoId) &&
+             data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.visibility == 'public' &&
+             data.authorHandle is string && data.authorHandle.size() >= 1 && data.authorHandle.size() <= 40 &&
+             isValidHexColor(data.authorAvatarColorHex) &&
+             data.commentType in ['text', 'voice'] &&
+             data.text is string && data.text.size() <= 400 &&
+             (!('voiceAudioUri' in data) || data.voiceAudioUri == null || (data.voiceAudioUri is string && data.voiceAudioUri.size() <= 500)) &&
+             data.voiceDurationMs is int && data.voiceDurationMs >= 0 && data.voiceDurationMs <= 60000 &&
+             data.createdAt is timestamp &&
+             data.updatedAt is timestamp;
+    }
+
+    function isValidBookmark(data) {
+      return isValidId(data.videoId) &&
+             (!('dubId' in data) || data.dubId == null || (data.dubId is string && data.dubId.size() <= 128)) &&
+             data.createdAt is timestamp;
+    }
+
+    function isValidLike(data) {
+      return data.targetType in ['video', 'dub'] &&
+             isValidId(data.targetId) &&
+             data.createdAt is timestamp;
+    }
+
+    function isValidFollow(data) {
+      return isValidId(data.targetUserId) &&
+             data.targetHandle is string && data.targetHandle.size() >= 1 && data.targetHandle.size() <= 40 &&
+             data.createdAt is timestamp;
+    }
+
+    function isValidReport(data) {
+      return data.reporterId is string && data.reporterId == request.auth.uid &&
+             data.targetType in ['video', 'dub', 'comment', 'user'] &&
+             isValidId(data.targetId) &&
+             data.reason in ['Inappropriate Audio', 'Harassment', 'Spam', 'Copyright', 'Other'] &&
+             data.details is string && data.details.size() <= 500 &&
+             data.status == 'open' &&
+             data.createdAt is timestamp;
+    }
+
+    // --- Collection Rules ---
+
+    // Private User Profile (PII isolated)
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow create: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       incoming().userId == request.auth.uid &&
+                       incoming().keys().hasAll(['userId', 'displayName', 'handle', 'bio', 'avatarColorHex', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'email', 'displayName', 'handle', 'bio', 'avatarColorHex', 'createdAt', 'updatedAt']) &&
+                       isValidTimestamp(incoming().createdAt) &&
+                       isValidTimestamp(incoming().updatedAt) &&
+                       isValidUserPrivate(incoming());
+      allow update: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       isValidUserPrivate(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       isValidTimestamp(incoming().updatedAt) &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['email', 'displayName', 'handle', 'bio', 'avatarColorHex', 'updatedAt']);
+      allow delete: if isOwner(userId) && isValidId(userId);
+
+      // User-scoped Bookmarks subcollection
+      match /bookmarks/{bookmarkId} {
+        allow get: if isOwner(userId) && isValidId(bookmarkId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) &&
+                         isValidId(bookmarkId) &&
+                         incoming().keys().hasAll(['videoId', 'createdAt']) &&
+                         incoming().keys().hasOnly(['videoId', 'dubId', 'createdAt']) &&
+                         isValidTimestamp(incoming().createdAt) &&
+                         isValidBookmark(incoming());
+        allow delete: if isOwner(userId) && isValidId(bookmarkId);
+      }
+
+      // User-scoped Likes subcollection
+      match /likes/{likeId} {
+        allow get: if isOwner(userId) && isValidId(likeId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) &&
+                         isValidId(likeId) &&
+                         incoming().keys().hasAll(['targetType', 'targetId', 'createdAt']) &&
+                         incoming().keys().hasOnly(['targetType', 'targetId', 'createdAt']) &&
+                         isValidTimestamp(incoming().createdAt) &&
+                         isValidLike(incoming());
+        allow delete: if isOwner(userId) && isValidId(likeId);
+      }
+
+      // User-scoped Following subcollection
+      match /following/{targetUserId} {
+        allow get: if isOwner(userId) && isValidId(targetUserId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) &&
+                         isValidId(targetUserId) &&
+                         incoming().targetUserId == targetUserId &&
+                         incoming().keys().hasAll(['targetUserId', 'targetHandle', 'createdAt']) &&
+                         incoming().keys().hasOnly(['targetUserId', 'targetHandle', 'createdAt']) &&
+                         isValidTimestamp(incoming().createdAt) &&
+                         isValidFollow(incoming());
+        allow delete: if isOwner(userId) && isValidId(targetUserId);
+      }
+    }
+
+    // Public Creator Profiles (no PII)
+    match /publicProfiles/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && existing().visibility == 'public';
+      allow list: if isSignedIn() && existing().visibility == 'public';
+      allow create: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       incoming().userId == request.auth.uid &&
+                       incoming().keys().hasAll(['userId', 'visibility', 'displayName', 'handle', 'bio', 'avatarColorHex', 'followersCount', 'dubsCount', 'likesCount', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'visibility', 'displayName', 'handle', 'bio', 'avatarColorHex', 'followersCount', 'dubsCount', 'likesCount', 'createdAt', 'updatedAt']) &&
+                       incoming().followersCount == 0 &&
+                       incoming().dubsCount == 0 &&
+                       incoming().likesCount == 0 &&
+                       isValidTimestamp(incoming().createdAt) &&
+                       isValidTimestamp(incoming().updatedAt) &&
+                       isValidPublicProfile(incoming());
+      allow update: if isSignedIn() && isValidId(userId) && isValidPublicProfile(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().visibility == existing().visibility &&
+                       incoming().createdAt == existing().createdAt &&
+                       isValidTimestamp(incoming().updatedAt) && (
+                         (isOwner(userId) && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'handle', 'bio', 'avatarColorHex', 'dubsCount', 'likesCount', 'updatedAt'])) ||
+                         (incoming().diff(existing()).affectedKeys().hasOnly(['followersCount', 'updatedAt']) && isDeltaOne(incoming().followersCount, existing().followersCount)) ||
+                         (incoming().diff(existing()).affectedKeys().hasOnly(['likesCount', 'updatedAt']) && isDeltaOne(incoming().likesCount, existing().likesCount))
+                       );
+      allow delete: if isOwner(userId) && isValidId(userId);
+    }
+
+    // Base Videos (stored once, referenced by dubs)
+    match /videos/{videoId} {
+      allow get: if isSignedIn() && isValidId(videoId) && (existing().visibility == 'public' || existing().userId == request.auth.uid);
+      allow list: if isSignedIn() && (existing().visibility == 'public' || existing().userId == request.auth.uid);
+      allow create: if isSignedIn() &&
+                       isValidId(videoId) &&
+                       incoming().userId == request.auth.uid &&
+                       incoming().keys().hasAll(['userId', 'visibility', 'creatorHandle', 'creatorDisplayName', 'creatorAvatarColorHex', 'title', 'caption', 'category', 'hashtags', 'mediaSourceType', 'mediaKey', 'durationMs', 'hasOriginalAudio', 'sampleAudioPreset', 'likesCount', 'dubsCount', 'commentsCount', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'visibility', 'creatorHandle', 'creatorDisplayName', 'creatorAvatarColorHex', 'title', 'caption', 'category', 'hashtags', 'mediaSourceType', 'mediaKey', 'storagePath', 'durationMs', 'hasOriginalAudio', 'sampleAudioPreset', 'characterCount', 'characterLabels', 'likesCount', 'dubsCount', 'commentsCount', 'createdAt', 'updatedAt']) &&
+                       isValidTimestamp(incoming().createdAt) &&
+                       isValidTimestamp(incoming().updatedAt) &&
+                       isValidVideoClip(incoming());
+      allow update: if isSignedIn() && isValidId(videoId) && isValidVideoClip(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().mediaSourceType == existing().mediaSourceType &&
+                       incoming().mediaKey == existing().mediaKey &&
+                       isValidTimestamp(incoming().updatedAt) && (
+                         (isOwner(existing().userId) && incoming().diff(existing()).affectedKeys().hasOnly(['title', 'caption', 'category', 'hashtags', 'hasOriginalAudio', 'durationMs', 'characterCount', 'characterLabels', 'updatedAt'])) ||
+                         (incoming().diff(existing()).affectedKeys().hasOnly(['likesCount', 'updatedAt']) && isDeltaOne(incoming().likesCount, existing().likesCount)) ||
+                         (incoming().diff(existing()).affectedKeys().hasOnly(['dubsCount', 'updatedAt']) && isDeltaOne(incoming().dubsCount, existing().dubsCount)) ||
+                         (incoming().diff(existing()).affectedKeys().hasOnly(['commentsCount', 'updatedAt']) && isDeltaOne(incoming().commentsCount, existing().commentsCount))
+                       );
+      allow delete: if isOwner(existing().userId) && isValidId(videoId);
+    }
+
+    // Separate Voiceover Dubs linked by videoId
+    match /dubs/{dubId} {
+      allow get: if isSignedIn() && isValidId(dubId) && (existing().visibility == 'public' || existing().userId == request.auth.uid);
+      allow list: if isSignedIn() && (existing().visibility == 'public' || existing().userId == request.auth.uid);
+      allow create: if isSignedIn() &&
+                       isValidId(dubId) &&
+                       incoming().userId == request.auth.uid &&
+                       incoming().keys().hasAll(['videoId', 'userId', 'visibility', 'creatorHandle', 'creatorDisplayName', 'creatorAvatarColorHex', 'caption', 'category', 'hashtags', 'audioSourceType', 'audioUri', 'audioOffsetMs', 'trimStartMs', 'trimEndMs', 'durationMs', 'originalAudioRemoved', 'originalMixVolume', 'waveformPeaks', 'likesCount', 'commentsCount', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['videoId', 'userId', 'visibility', 'creatorHandle', 'creatorDisplayName', 'creatorAvatarColorHex', 'caption', 'category', 'hashtags', 'audioSourceType', 'audioUri', 'storagePath', 'audioOffsetMs', 'trimStartMs', 'trimEndMs', 'durationMs', 'originalAudioRemoved', 'originalMixVolume', 'waveformPeaks', 'characterRole', 'likesCount', 'commentsCount', 'createdAt', 'updatedAt']) &&
+                       isValidTimestamp(incoming().createdAt) &&
+                       isValidTimestamp(incoming().updatedAt) &&
+                       isValidDubEntry(incoming()) &&
+                       exists(/databases/$(database)/documents/videos/$(incoming().videoId));
+      allow update: if isSignedIn() && isValidId(dubId) && isValidDubEntry(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().videoId == existing().videoId &&
+                       incoming().createdAt == existing().createdAt &&
+                       isValidTimestamp(incoming().updatedAt) && (
+                         (isOwner(existing().userId) && incoming().diff(existing()).affectedKeys().hasOnly(['caption', 'category', 'hashtags', 'audioOffsetMs', 'trimStartMs', 'trimEndMs', 'originalAudioRemoved', 'originalMixVolume', 'characterRole', 'updatedAt'])) ||
+                         (incoming().diff(existing()).affectedKeys().hasOnly(['likesCount', 'updatedAt']) && isDeltaOne(incoming().likesCount, existing().likesCount)) ||
+                         (incoming().diff(existing()).affectedKeys().hasOnly(['commentsCount', 'updatedAt']) && isDeltaOne(incoming().commentsCount, existing().commentsCount))
+                       );
+      allow delete: if isOwner(existing().userId) && isValidId(dubId);
+    }
+
+    // Text & Voice Comments
+    match /comments/{commentId} {
+      allow get: if isSignedIn() && isValidId(commentId) && (existing().visibility == 'public' || existing().userId == request.auth.uid);
+      allow list: if isSignedIn() && (existing().visibility == 'public' || existing().userId == request.auth.uid);
+      allow create: if isSignedIn() &&
+                       isValidId(commentId) &&
+                       incoming().userId == request.auth.uid &&
+                       incoming().keys().hasAll(['targetType', 'targetId', 'videoId', 'userId', 'visibility', 'authorHandle', 'authorAvatarColorHex', 'commentType', 'text', 'voiceDurationMs', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['targetType', 'targetId', 'videoId', 'userId', 'visibility', 'authorHandle', 'authorAvatarColorHex', 'commentType', 'text', 'voiceAudioUri', 'voiceDurationMs', 'createdAt', 'updatedAt']) &&
+                       isValidTimestamp(incoming().createdAt) &&
+                       isValidTimestamp(incoming().updatedAt) &&
+                       isValidComment(incoming());
+      allow delete: if isOwner(existing().userId) && isValidId(commentId);
+    }
+
+    // Moderation Reports (reporter-isolated)
+    match /reports/{reportId} {
+      allow get: if isSignedIn() && isValidId(reportId) && existing().reporterId == request.auth.uid;
+      allow list: if isSignedIn() && existing().reporterId == request.auth.uid;
+      allow create: if isSignedIn() &&
+                       isValidId(reportId) &&
+                       incoming().keys().hasAll(['reporterId', 'targetType', 'targetId', 'reason', 'details', 'status', 'createdAt']) &&
+                       incoming().keys().hasOnly(['reporterId', 'targetType', 'targetId', 'reason', 'details', 'status', 'createdAt']) &&
+                       incoming().status == 'open' &&
+                       isValidTimestamp(incoming().createdAt) &&
+                       isValidReport(incoming());
+    }
+  }
+}

@@ -1,0 +1,208 @@
+{
+  "entities": {
+    "UserPrivate": {
+      "title": "UserPrivate",
+      "description": "Private user account data isolated to owner (contains PII).",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Firebase Auth UID." },
+        "email": { "type": "string", "description": "User email address (private)." },
+        "displayName": { "type": "string", "description": "Display name." },
+        "handle": { "type": "string", "description": "Creator @handle." },
+        "bio": { "type": "string", "description": "Short creator bio." },
+        "avatarColorHex": { "type": "string", "description": "Avatar accent hex color." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp." }
+      },
+      "required": ["userId", "displayName", "handle", "bio", "avatarColorHex", "createdAt", "updatedAt"]
+    },
+    "PublicProfile": {
+      "title": "PublicProfile",
+      "description": "Public creator profile card without PII.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Creator UID." },
+        "visibility": { "type": "string", "enum": ["public"] },
+        "displayName": { "type": "string" },
+        "handle": { "type": "string" },
+        "bio": { "type": "string" },
+        "avatarColorHex": { "type": "string" },
+        "followersCount": { "type": "integer" },
+        "dubsCount": { "type": "integer" },
+        "likesCount": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "visibility", "displayName", "handle", "bio", "avatarColorHex", "followersCount", "dubsCount", "likesCount", "createdAt", "updatedAt"]
+    },
+    "VideoClip": {
+      "title": "VideoClip",
+      "description": "Base short-form vertical video stored once; dubs link to this clip via videoId.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "visibility": { "type": "string", "enum": ["public"] },
+        "creatorHandle": { "type": "string" },
+        "creatorDisplayName": { "type": "string" },
+        "creatorAvatarColorHex": { "type": "string" },
+        "title": { "type": "string" },
+        "caption": { "type": "string" },
+        "category": { "type": "string", "enum": ["Funny", "Pranks", "Commentary", "Roast", "Poetry", "Challenges"] },
+        "hashtags": { "type": "array" },
+        "mediaSourceType": { "type": "string", "enum": ["sample", "local_uri", "remote_url"] },
+        "mediaKey": { "type": "string" },
+        "storagePath": { "type": "string" },
+        "durationMs": { "type": "integer" },
+        "hasOriginalAudio": { "type": "boolean" },
+        "sampleAudioPreset": { "type": "string" },
+        "characterCount": { "type": "integer", "enum": [1, 2], "description": "Number of dubbable characters in the clip." },
+        "characterLabels": { "type": "array", "description": "Character labels such as ['Main'] or ['Boy', 'Girl']." },
+        "likesCount": { "type": "integer" },
+        "dubsCount": { "type": "integer" },
+        "commentsCount": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "visibility", "creatorHandle", "creatorDisplayName", "creatorAvatarColorHex", "title", "caption", "category", "hashtags", "mediaSourceType", "mediaKey", "durationMs", "hasOriginalAudio", "sampleAudioPreset", "likesCount", "dubsCount", "commentsCount", "createdAt", "updatedAt"]
+    },
+    "DubEntry": {
+      "title": "DubEntry",
+      "description": "Standalone voiceover audio track synced to a parent VideoClip by videoId and audioOffsetMs.",
+      "type": "object",
+      "properties": {
+        "videoId": { "type": "string" },
+        "userId": { "type": "string" },
+        "visibility": { "type": "string", "enum": ["public"] },
+        "creatorHandle": { "type": "string" },
+        "creatorDisplayName": { "type": "string" },
+        "creatorAvatarColorHex": { "type": "string" },
+        "caption": { "type": "string" },
+        "category": { "type": "string", "enum": ["Funny", "Pranks", "Commentary", "Roast", "Poetry", "Challenges"] },
+        "hashtags": { "type": "array" },
+        "audioSourceType": { "type": "string", "enum": ["local_m4a", "sample_dub", "remote_url"] },
+        "audioUri": { "type": "string" },
+        "storagePath": { "type": "string" },
+        "audioOffsetMs": { "type": "integer" },
+        "trimStartMs": { "type": "integer" },
+        "trimEndMs": { "type": "integer" },
+        "durationMs": { "type": "integer" },
+        "originalAudioRemoved": { "type": "boolean" },
+        "originalMixVolume": { "type": "number" },
+        "waveformPeaks": { "type": "array" },
+        "characterRole": { "type": "string", "enum": ["single", "boy", "girl", "both"], "description": "Selected character voice role for this dub." },
+        "likesCount": { "type": "integer" },
+        "commentsCount": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["videoId", "userId", "visibility", "creatorHandle", "creatorDisplayName", "creatorAvatarColorHex", "caption", "category", "hashtags", "audioSourceType", "audioUri", "audioOffsetMs", "trimStartMs", "trimEndMs", "durationMs", "originalAudioRemoved", "originalMixVolume", "waveformPeaks", "likesCount", "commentsCount", "createdAt", "updatedAt"]
+    },
+    "CommentEntry": {
+      "title": "CommentEntry",
+      "description": "Text or voice comment on a video or dub.",
+      "type": "object",
+      "properties": {
+        "targetType": { "type": "string", "enum": ["video", "dub"] },
+        "targetId": { "type": "string" },
+        "videoId": { "type": "string" },
+        "userId": { "type": "string" },
+        "visibility": { "type": "string", "enum": ["public"] },
+        "authorHandle": { "type": "string" },
+        "authorAvatarColorHex": { "type": "string" },
+        "commentType": { "type": "string", "enum": ["text", "voice"] },
+        "text": { "type": "string" },
+        "voiceAudioUri": { "type": "string" },
+        "voiceDurationMs": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["targetType", "targetId", "videoId", "userId", "visibility", "authorHandle", "authorAvatarColorHex", "commentType", "text", "voiceDurationMs", "createdAt", "updatedAt"]
+    },
+    "BookmarkItem": {
+      "title": "BookmarkItem",
+      "description": "User-private bookmark for a video or dub.",
+      "type": "object",
+      "properties": {
+        "videoId": { "type": "string" },
+        "dubId": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["videoId", "createdAt"]
+    },
+    "LikeItem": {
+      "title": "LikeItem",
+      "description": "User-private like record for a video or dub.",
+      "type": "object",
+      "properties": {
+        "targetType": { "type": "string", "enum": ["video", "dub"] },
+        "targetId": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["targetType", "targetId", "createdAt"]
+    },
+    "FollowItem": {
+      "title": "FollowItem",
+      "description": "User-private follow record.",
+      "type": "object",
+      "properties": {
+        "targetUserId": { "type": "string" },
+        "targetHandle": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["targetUserId", "targetHandle", "createdAt"]
+    },
+    "ReportEntry": {
+      "title": "ReportEntry",
+      "description": "Moderation report submitted by a user.",
+      "type": "object",
+      "properties": {
+        "reporterId": { "type": "string" },
+        "targetType": { "type": "string", "enum": ["video", "dub", "comment", "user"] },
+        "targetId": { "type": "string" },
+        "reason": { "type": "string", "enum": ["Inappropriate Audio", "Harassment", "Spam", "Copyright", "Other"] },
+        "details": { "type": "string" },
+        "status": { "type": "string", "enum": ["open"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["reporterId", "targetType", "targetId", "reason", "details", "status", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserPrivate" },
+      "description": "Private user profile containing PII."
+    },
+    "/users/{userId}/bookmarks/{bookmarkId}": {
+      "schema": { "$ref": "#/entities/BookmarkItem" },
+      "description": "User saved bookmarks."
+    },
+    "/users/{userId}/likes/{likeId}": {
+      "schema": { "$ref": "#/entities/LikeItem" },
+      "description": "User likes tracking."
+    },
+    "/users/{userId}/following/{targetUserId}": {
+      "schema": { "$ref": "#/entities/FollowItem" },
+      "description": "User following list."
+    },
+    "/publicProfiles/{userId}": {
+      "schema": { "$ref": "#/entities/PublicProfile" },
+      "description": "Public creator profiles without PII."
+    },
+    "/videos/{videoId}": {
+      "schema": { "$ref": "#/entities/VideoClip" },
+      "description": "Base vertical videos stored once for dubbing."
+    },
+    "/dubs/{dubId}": {
+      "schema": { "$ref": "#/entities/DubEntry" },
+      "description": "Separate dubbed audio tracks linked to parent videos."
+    },
+    "/comments/{commentId}": {
+      "schema": { "$ref": "#/entities/CommentEntry" },
+      "description": "Text and voice comments on videos and dubs."
+    },
+    "/reports/{reportId}": {
+      "schema": { "$ref": "#/entities/ReportEntry" },
+      "description": "Moderation reports."
+    }
+  }
+}

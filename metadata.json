@@ -1,0 +1,6 @@
+{
+  "name": "ReVoice",
+  "description": "Short-form vertical video app for one-tap voice dubbing and re-voicing clips with live audio sync.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

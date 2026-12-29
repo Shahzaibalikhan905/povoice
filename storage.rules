@@ -1,0 +1,36 @@
+rules_version = '2';
+service firebase.storage {
+  match /b/{bucket}/o {
+    // Base videos uploaded once (<= 100 MB, video MIME only)
+    match /videos/{ownerId}/{videoId} {
+      allow read: if request.auth != null;
+      allow write: if request.auth != null
+                   && request.auth.uid == ownerId
+                   && request.resource.size < 100 * 1024 * 1024
+                   && request.resource.contentType.matches('video/.*');
+      allow delete: if request.auth != null && request.auth.uid == ownerId;
+    }
+
+    // Separate lightweight voiceover dub tracks (.m4a/.mp3/.webm, <= 10 MB)
+    match /dubs/{videoId}/{dubId} {
+      allow read: if request.auth != null;
+      allow create: if request.auth != null
+                    && request.resource.size < 10 * 1024 * 1024
+                    && request.resource.contentType.matches('audio/.*')
+                    && request.resource.metadata.ownerId == request.auth.uid;
+      allow delete: if request.auth != null
+                    && resource.metadata.ownerId == request.auth.uid;
+    }
+
+    // Voice comments (<= 3 MB, audio MIME only)
+    match /voice_comments/{videoId}/{commentId} {
+      allow read: if request.auth != null;
+      allow create: if request.auth != null
+                    && request.resource.size < 3 * 1024 * 1024
+                    && request.resource.contentType.matches('audio/.*')
+                    && request.resource.metadata.ownerId == request.auth.uid;
+      allow delete: if request.auth != null
+                    && resource.metadata.ownerId == request.auth.uid;
+    }
+  }
+}

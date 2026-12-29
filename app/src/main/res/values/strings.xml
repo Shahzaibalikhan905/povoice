@@ -1,0 +1,21 @@
+<resources>
+    <string name="app_name">ReVoice</string>
+    <string name="tagline">Strip the track. Own the mic.</string>
+    <string name="auth_subtitle">Swipe vertical clips, mute the original audio in one tap, and record your own synced voiceover.</string>
+    <string name="sign_in_google">Sign in with Google</string>
+    <string name="nav_feed">Feed</string>
+    <string name="nav_discover">Discover</string>
+    <string name="nav_upload">Upload</string>
+    <string name="nav_profile">Profile</string>
+    <string name="dub_this">Dub This</string>
+    <string name="re_voice">Re-Voice</string>
+    <string name="original_audio_stripped">ORIGINAL AUDIO DELETED</string>
+    <string name="keep_original_override">Keep Original</string>
+    <string name="versions_title">Voice Versions</string>
+    <string name="comments_title">Comments</string>
+    <string name="export_title">Share &amp; Export</string>
+    <string name="report_title">Report Content</string>
+    <string name="upload_template_title">Publish New Clip</string>
+    <string name="clean_template_label">Clean Template (Strip audio for dubbing)</string>
+    <string name="keep_audio_label">Keep Original Audio</string>
+</resources>
